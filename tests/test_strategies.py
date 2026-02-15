@@ -1,10 +1,10 @@
-"""Tests for gap_bit2bit_ssrs.strategies."""
+"""Tests for gap_bit2bit_ssres.strategies."""
 
 import numpy as np
 import torch
 
-from gap_bit2bit_ssrs.config import NormalizationParams, SplitParams, StrategyOutput
-from gap_bit2bit_ssrs.strategies import (
+from gap_bit2bit_ssres.config import NormalizationParams, SplitParams, StrategyOutput
+from gap_bit2bit_ssres.strategies import (
     STRATEGIES,
     BernoulliStrategy,
     BernoulliValidationStrategy,

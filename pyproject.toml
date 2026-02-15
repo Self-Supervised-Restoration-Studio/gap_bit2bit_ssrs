@@ -15,11 +15,11 @@ classifiers = [
 dependencies = [
   "torch>=2.7.0",
   "numpy",
-  "ssrs-toolbox>=0.1.0",
+  "ssres-toolbox>=0.1.0",
 ]
 description = "Standalone GAP/Bit2Bit self-supervised denoising: photon-splitting strategies and losses."
 license = {text = "MIT License"}
-name = "gap-bit2bit-ssrs"
+name = "gap-bit2bit-ssres"
 readme = "README.md"
 requires-python = ">=3.12"
 version = "0.1.0"
@@ -30,8 +30,8 @@ dev = [
   "ruff>=0.3.0",
 ]
 
-[project.entry-points."ssrs.plugins"]
-gap_bit2bit = "gap_bit2bit_ssrs:register"
+[project.entry-points."ssres.plugins"]
+gap_bit2bit = "gap_bit2bit_ssres:register"
 
 [[tool.uv.index]]
 explicit = true
@@ -39,11 +39,11 @@ name = "pytorch-cu128"
 url = "https://download.pytorch.org/whl/cu128"
 
 [tool.uv.sources]
-ssrs-toolbox = {path = "../ssrs_toolbox", editable = true}
+ssres-toolbox = {path = "../ssrs_toolbox", editable = true}
 torch = [{index = "pytorch-cu128"}]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/gap_bit2bit_ssrs"]
+packages = ["src/gap_bit2bit_ssres"]
 
 [tool.pytest.ini_options]
 pythonpath = [".", "src"]

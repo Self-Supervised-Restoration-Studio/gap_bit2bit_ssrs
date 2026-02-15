@@ -1,8 +1,8 @@
-"""Tests for gap_bit2bit_ssrs.losses."""
+"""Tests for gap_bit2bit_ssres.losses."""
 
 import torch
 
-from gap_bit2bit_ssrs.losses import (
+from gap_bit2bit_ssres.losses import (
     CombinedPhotonLoss,
     PhotonLoss,
     PhotonLoss2D,

@@ -1,20 +1,20 @@
-# gap-bit2bit-ssrs
+# gap-bit2bit-ssres
 
 Photon-splitting strategies and losses for self-supervised denoising of photon-limited images. Part of the [Self-Supervised Restoration Studio](https://github.com/Self-Supervised-Restoration-Studio) ecosystem.
 
-Works standalone or as an [ssrs](https://github.com/Self-Supervised-Restoration-Studio/ssrs) plugin (discovered automatically via entry points).
+Works standalone or as an [ssres](https://github.com/Self-Supervised-Restoration-Studio/ssres) plugin (discovered automatically via entry points).
 
 ## Install
 
 ```bash
-uv add gap-bit2bit-ssrs
+uv add gap-bit2bit-ssres
 ```
 
-For development (editable, with local ssrs_toolbox):
+For development (editable, with local ssres_toolbox):
 
 ```bash
-git clone https://github.com/Self-Supervised-Restoration-Studio/gap_bit2bit_ssrs.git
-cd gap_bit2bit_ssrs
+git clone https://github.com/Self-Supervised-Restoration-Studio/gap_bit2bit_ssres.git
+cd gap_bit2bit_ssres
 uv sync --extra dev
 ```
 
@@ -29,7 +29,7 @@ uv sync --extra dev
 ## Usage
 
 ```python
-from gap_bit2bit_ssrs import BinomialStrategy, PhotonLoss, SplitParams
+from gap_bit2bit_ssres import BinomialStrategy, PhotonLoss, SplitParams
 
 strategy = BinomialStrategy(split_params=SplitParams(method="binomial"))
 loss_fn = PhotonLoss()
@@ -37,7 +37,7 @@ loss_fn = PhotonLoss()
 
 ## Dependencies
 
-- [ssrs_toolbox](https://github.com/Self-Supervised-Restoration-Studio/ssrs_toolbox) — shared numerical utilities
+- [ssres_toolbox](https://github.com/Self-Supervised-Restoration-Studio/ssres_toolbox) — shared numerical utilities
 - PyTorch >= 2.7.0
 - NumPy
 

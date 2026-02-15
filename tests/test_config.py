@@ -1,9 +1,9 @@
-"""Tests for gap_bit2bit_ssrs.config."""
+"""Tests for gap_bit2bit_ssres.config."""
 
 import numpy as np
 import pytest
 
-from gap_bit2bit_ssrs.config import (
+from gap_bit2bit_ssres.config import (
     DataDimensionality,
     NormalizationParams,
     SplitParams,

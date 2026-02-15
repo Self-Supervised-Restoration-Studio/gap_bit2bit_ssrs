@@ -1,4 +1,4 @@
-"""Test configuration for gap_bit2bit_ssrs."""
+"""Test configuration for gap_bit2bit_ssres."""
 
 import os
 

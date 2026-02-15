@@ -11,7 +11,7 @@ Citations:
 
 import torch
 import torch.nn as nn
-from ssrs_toolbox.losses import (
+from ssres_toolbox.losses import (
     EPSILON,
     LOG_EPSILON,
     MAX_EXP,

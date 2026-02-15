@@ -1,7 +1,7 @@
 """GAP/Bit2Bit self-supervised denoising: photon-splitting strategies and losses.
 
-Standalone package — works independently or as an ssrs plugin.
-Install ssrs to enable automatic plugin discovery via entry points.
+Standalone package — works independently or as an ssres plugin.
+Install ssres to enable automatic plugin discovery via entry points.
 """
 
 from .config import DataDimensionality, NormalizationParams, SplitParams, StrategyOutput
@@ -44,13 +44,13 @@ __all__ = [
 
 
 def register():
-    """Register GAP/Bit2Bit components as an ssrs plugin.
+    """Register GAP/Bit2Bit components as an ssres plugin.
 
-    Called automatically by ssrs plugin discovery via entry points.
-    Returns None if ssrs is not installed (standalone usage).
+    Called automatically by ssres plugin discovery via entry points.
+    Returns None if ssres is not installed (standalone usage).
     """
     try:
-        from ssrs.core.plugin_discovery import PluginContribution, PluginManifest
+        from ssres.core.plugin_discovery import PluginContribution, PluginManifest
     except ImportError:
         return None
 

@@ -1,6 +1,6 @@
 """Loss functions for GAP/Bit2Bit photon-limited denoising.
 
-Provides photon distribution losses, masked MSE, and normalized losses.
+Provides photon distribution losses specific to photon-counting imaging.
 Extracted from ssunet infrastructure/training/losses/ — fully standalone.
 
 Citations:
@@ -9,44 +9,18 @@ Citations:
     arXiv: https://arxiv.org/abs/2410.23247
 """
 
-import math
-from typing import Final
-
 import torch
 import torch.nn as nn
+from ssrs_toolbox.losses import (
+    EPSILON,
+    LOG_EPSILON,
+    MAX_EXP,
+    MIN_EXP,
+    logsumexp_mean,
+    safe_exp,
+    safe_log,
+)
 from torch import Tensor
-
-# ---------------------------------------------------------------------------
-# Numerical stability utilities
-# ---------------------------------------------------------------------------
-
-EPSILON: Final[float] = 1e-8
-LOG_EPSILON: Final[float] = -18.42  # log(1e-8)
-MAX_EXP: Final[float] = 88.0  # Maximum safe value for exp() to avoid overflow
-MIN_EXP: Final[float] = -88.0  # Minimum safe value for exp() to avoid underflow
-
-
-def safe_exp(x: Tensor, max_val: float = MAX_EXP) -> Tensor:
-    """Numerically stable exponential with clamping."""
-    return torch.exp(torch.clamp(x, min=MIN_EXP, max=max_val))
-
-
-def safe_log(x: Tensor, eps: float = EPSILON) -> Tensor:
-    """Numerically stable logarithm."""
-    return torch.log(torch.clamp(x, min=eps))
-
-
-def logsumexp_mean(x: Tensor, dims: tuple[int, ...], keepdim: bool = True) -> Tensor:
-    """Compute log(mean(exp(x))) using numerically stable log-sum-exp.
-
-    Equivalent to torch.log(torch.mean(torch.exp(x))) but stable.
-    """
-    n_elements = 1
-    for d in dims:
-        n_elements *= x.shape[d]
-    log_n = math.log(n_elements)
-    return torch.logsumexp(x, dim=dims, keepdim=keepdim) - log_n
-
 
 # ---------------------------------------------------------------------------
 # Photon losses
@@ -188,143 +162,12 @@ class CombinedPhotonLoss(nn.Module):
         return total_loss
 
 
-# ---------------------------------------------------------------------------
-# Masked loss
-# ---------------------------------------------------------------------------
-
-
-class MaskedMSELoss(nn.Module):
-    """MSE loss with mask support for bit2bit-style training."""
-
-    def __init__(self, reduction: str = "mean"):
-        super().__init__()
-        self.reduction = reduction
-
-    def forward(
-        self,
-        prediction: Tensor,
-        target: Tensor,
-        mask: Tensor | None = None,
-    ) -> Tensor:
-        """Compute masked MSE loss.
-
-        :param prediction: Model output
-        :param target: Ground truth
-        :param mask: Binary mask — 1 = valid, 0 = ignore
-        :returns: Scalar loss tensor
-        """
-        diff = prediction - target
-        squared = diff * diff
-
-        if mask is not None:
-            squared = squared * mask
-            if self.reduction == "mean":
-                return squared.sum() / (mask.sum() + 1e-8)
-            elif self.reduction == "sum":
-                return squared.sum()
-            else:
-                return squared
-        else:
-            if self.reduction == "mean":
-                return squared.mean()
-            elif self.reduction == "sum":
-                return squared.sum()
-            else:
-                return squared
-
-
-# ---------------------------------------------------------------------------
-# Normalized losses
-# ---------------------------------------------------------------------------
-
-
-class NormalizedMSELoss(nn.Module):
-    """Normalized MSE loss with exponential transformation.
-
-    Applies exp to prediction (log-space output), normalizes both by their
-    respective means, then computes MSE. Scale-invariant.
-    """
-
-    def __init__(self, epsilon: float = EPSILON):
-        super().__init__()
-        self.epsilon = epsilon
-        self._reduce_dims = (-1, -2, -3, -4)
-
-    def forward(
-        self,
-        prediction: Tensor,
-        target: Tensor,
-        mask: Tensor | None = None,
-    ) -> Tensor:
-        """Compute normalized MSE loss.
-
-        :param prediction: Model output in log-space
-        :param target: Ground truth
-        :param mask: Optional binary mask
-        :returns: Scalar loss tensor
-        """
-        result = prediction * mask if mask is not None else prediction
-        target_masked = target * mask if mask is not None else target
-
-        exp_energy = safe_exp(result)
-
-        exp_mean = torch.mean(exp_energy, dim=self._reduce_dims, keepdim=True)
-        target_mean = torch.mean(target_masked, dim=self._reduce_dims, keepdim=True)
-
-        exp_energy_norm = exp_energy / torch.clamp(exp_mean, min=self.epsilon)
-        target_norm = target_masked / torch.clamp(target_mean, min=self.epsilon)
-
-        diff = exp_energy_norm - target_norm
-        return torch.mean(diff * diff)
-
-
-class NormalizedL1Loss(nn.Module):
-    """Normalized L1 loss with exponential transformation.
-
-    Same as NormalizedMSELoss but uses L1 distance. More robust to outliers.
-    """
-
-    def __init__(self, epsilon: float = EPSILON):
-        super().__init__()
-        self.epsilon = epsilon
-        self._reduce_dims = (-1, -2, -3, -4)
-
-    def forward(
-        self,
-        prediction: Tensor,
-        target: Tensor,
-        mask: Tensor | None = None,
-    ) -> Tensor:
-        """Compute normalized L1 loss.
-
-        :param prediction: Model output in log-space
-        :param target: Ground truth
-        :param mask: Optional binary mask
-        :returns: Scalar loss tensor
-        """
-        result = prediction * mask if mask is not None else prediction
-        target_masked = target * mask if mask is not None else target
-
-        exp_energy = safe_exp(result)
-
-        exp_mean = torch.mean(exp_energy, dim=self._reduce_dims, keepdim=True)
-        target_mean = torch.mean(target_masked, dim=self._reduce_dims, keepdim=True)
-
-        exp_energy_norm = exp_energy / torch.clamp(exp_mean, min=self.epsilon)
-        target_norm = target_masked / torch.clamp(target_mean, min=self.epsilon)
-
-        return torch.mean(torch.abs(exp_energy_norm - target_norm))
-
-
 __all__ = [
     "EPSILON",
     "LOG_EPSILON",
     "MAX_EXP",
     "MIN_EXP",
     "CombinedPhotonLoss",
-    "MaskedMSELoss",
-    "NormalizedL1Loss",
-    "NormalizedMSELoss",
     "PhotonLoss",
     "PhotonLoss2D",
     "logsumexp_mean",

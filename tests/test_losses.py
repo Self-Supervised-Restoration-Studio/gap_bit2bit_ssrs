@@ -1,13 +1,9 @@
 """Tests for gap_bit2bit_ssrs.losses."""
 
-import pytest
 import torch
 
 from gap_bit2bit_ssrs.losses import (
     CombinedPhotonLoss,
-    MaskedMSELoss,
-    NormalizedL1Loss,
-    NormalizedMSELoss,
     PhotonLoss,
     PhotonLoss2D,
     logsumexp_mean,
@@ -166,119 +162,3 @@ class TestCombinedPhotonLoss:
         loss = loss_fn(pred, target)
         loss.backward()
         assert pred.grad is not None
-
-
-# ---------------------------------------------------------------------------
-# MaskedMSELoss
-# ---------------------------------------------------------------------------
-
-
-class TestMaskedMSELoss:
-    def test_without_mask_equals_mse(self):
-        loss_fn = MaskedMSELoss(reduction="mean")
-        pred = torch.randn(2, 1, 8, 8)
-        target = torch.randn(2, 1, 8, 8)
-        loss = loss_fn(pred, target)
-        expected = torch.nn.functional.mse_loss(pred, target)
-        torch.testing.assert_close(loss, expected)
-
-    def test_with_mask_only_valid_pixels(self):
-        loss_fn = MaskedMSELoss(reduction="mean")
-        pred = torch.tensor([[1.0, 2.0]])
-        target = torch.tensor([[0.0, 0.0]])
-        mask = torch.tensor([[1.0, 0.0]])
-        loss = loss_fn(pred, target, mask)
-        # Only first pixel: (1 - 0)^2 / 1 = 1.0
-        assert loss.item() == pytest.approx(1.0, abs=1e-6)
-
-    def test_reduction_sum(self):
-        loss_fn = MaskedMSELoss(reduction="sum")
-        pred = torch.tensor([[1.0, 2.0]])
-        target = torch.tensor([[0.0, 0.0]])
-        loss = loss_fn(pred, target)
-        expected = 1.0 + 4.0  # 1^2 + 2^2
-        assert loss.item() == pytest.approx(expected, abs=1e-6)
-
-    def test_reduction_none(self):
-        loss_fn = MaskedMSELoss(reduction="none")
-        pred = torch.tensor([[1.0, 2.0]])
-        target = torch.tensor([[0.0, 0.0]])
-        loss = loss_fn(pred, target)
-        assert loss.shape == pred.shape
-
-    def test_gradient_flow(self):
-        loss_fn = MaskedMSELoss()
-        pred = torch.randn(2, 1, 8, 8, requires_grad=True)
-        target = torch.randn(2, 1, 8, 8)
-        mask = torch.ones(2, 1, 8, 8)
-        loss = loss_fn(pred, target, mask)
-        loss.backward()
-        assert pred.grad is not None
-
-
-# ---------------------------------------------------------------------------
-# NormalizedMSELoss
-# ---------------------------------------------------------------------------
-
-
-class TestNormalizedMSELoss:
-    def test_scalar_output(self):
-        loss_fn = NormalizedMSELoss()
-        pred = torch.randn(2, 1, 4, 8, 8)
-        target = torch.rand(2, 1, 4, 8, 8) + 0.1
-        loss = loss_fn(pred, target)
-        assert loss.dim() == 0
-
-    def test_scale_invariant(self):
-        """Scaling both pred and target by the same factor should give similar loss."""
-        loss_fn = NormalizedMSELoss()
-        pred = torch.randn(2, 1, 4, 8, 8)
-        target = torch.rand(2, 1, 4, 8, 8) + 0.1
-
-        loss1 = loss_fn(pred, target)
-        # Scale target by 10x; since normalized loss divides by mean, should be similar
-        # (prediction stays the same log-space, but target is mean-normalized too)
-        loss2 = loss_fn(pred, target * 10)
-        # They won't be exactly the same because exp(pred) is not scaled,
-        # but both should be finite
-        assert torch.isfinite(loss1) and torch.isfinite(loss2)
-
-    def test_gradient_flow(self):
-        loss_fn = NormalizedMSELoss()
-        pred = torch.randn(2, 1, 4, 8, 8, requires_grad=True)
-        target = torch.rand(2, 1, 4, 8, 8) + 0.1
-        loss = loss_fn(pred, target)
-        loss.backward()
-        assert pred.grad is not None
-        assert torch.isfinite(pred.grad).all()
-
-
-# ---------------------------------------------------------------------------
-# NormalizedL1Loss
-# ---------------------------------------------------------------------------
-
-
-class TestNormalizedL1Loss:
-    def test_scalar_output(self):
-        loss_fn = NormalizedL1Loss()
-        pred = torch.randn(2, 1, 4, 8, 8)
-        target = torch.rand(2, 1, 4, 8, 8) + 0.1
-        loss = loss_fn(pred, target)
-        assert loss.dim() == 0
-
-    def test_scale_invariant(self):
-        loss_fn = NormalizedL1Loss()
-        pred = torch.randn(2, 1, 4, 8, 8)
-        target = torch.rand(2, 1, 4, 8, 8) + 0.1
-        loss1 = loss_fn(pred, target)
-        loss2 = loss_fn(pred, target * 10)
-        assert torch.isfinite(loss1) and torch.isfinite(loss2)
-
-    def test_gradient_flow(self):
-        loss_fn = NormalizedL1Loss()
-        pred = torch.randn(2, 1, 4, 8, 8, requires_grad=True)
-        target = torch.rand(2, 1, 4, 8, 8) + 0.1
-        loss = loss_fn(pred, target)
-        loss.backward()
-        assert pred.grad is not None
-        assert torch.isfinite(pred.grad).all()

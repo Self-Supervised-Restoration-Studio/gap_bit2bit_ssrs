@@ -50,37 +50,39 @@ def register():
     Returns None if ssres is not installed (standalone usage).
     """
     try:
-        from ssres.core.plugin_discovery import PluginContribution, PluginManifest
+        from core.plugin_discovery import PluginContribution, PluginManifest
     except ImportError:
         return None
 
     return PluginManifest(
         name="gap_bit2bit",
+        version="0.1.0",
+        description="Photon-splitting strategies and losses (GAP/Bit2Bit)",
         contributions=[
             # Strategies
             PluginContribution(
-                kind="strategy",
+                category="strategy",
                 name="binomial",
                 factory=lambda: BinomialStrategy,
             ),
             PluginContribution(
-                kind="strategy",
+                category="strategy",
                 name="bernoulli",
                 factory=lambda: BernoulliStrategy,
             ),
             # Losses
             PluginContribution(
-                kind="loss",
+                category="loss",
                 name="photon",
                 factory=lambda: PhotonLoss,
             ),
             PluginContribution(
-                kind="loss",
+                category="loss",
                 name="photon_2d",
                 factory=lambda: PhotonLoss2D,
             ),
             PluginContribution(
-                kind="loss",
+                category="loss",
                 name="combined_photon",
                 factory=lambda: CombinedPhotonLoss,
             ),
